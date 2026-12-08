@@ -1,7 +1,7 @@
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="DEADZONE — XP, VIP & Boutique", page_icon="🔫", layout="wide")
+st.set_page_config(page_title="DEADZONE — Fin d'Étape, XP & VIP", page_icon="🔫", layout="wide")
 
 st.markdown("""
 <style>
@@ -10,7 +10,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 st.title("🔫 DEADZONE : Chasse aux Zombies")
-st.caption("Déplace-toi avec **ZQSD** ou **Flèches** • Vise avec la **souris** • **Clic gauche** pour tirer • **R** pour recharger • Débloque les skins via l'**XP** ou la **Boutique VIP**")
+st.caption("Déplace-toi avec **ZQSD** ou **Flèches** • Vise avec la **souris** • **Clic gauche** pour tirer • **R** pour recharger • Bilan à la **fin de chaque étape**")
 
 game_html = """
 <!DOCTYPE html>
@@ -168,12 +168,97 @@ game_html = """
     cursor: crosshair;
   }
 
+  /* Écran Fin d'Étape */
+  #stageClearOverlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 440px;
+    max-width: 92vw;
+    background: rgba(13, 19, 31, 0.97);
+    border: 2px solid #38bdf8;
+    padding: 24px 28px;
+    border-radius: 14px;
+    text-align: center;
+    display: none;
+    z-index: 16;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.65);
+  }
+  #stageClearOverlay h2 { font-size: 24px; color: #38bdf8; margin-bottom: 6px; }
+  .stage-sub { font-size: 12px; color: #94a3b8; margin-bottom: 14px; }
+  .stage-summary-box {
+    background: #151c2c;
+    border: 1px solid #28354d;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .stage-summary-box strong { color: #f8fafc; }
+  .stage-xp-gain { color: #4ade80; font-weight: 800; }
+  .stage-unlock-note {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #7dd3fc;
+    font-size: 12px;
+    font-weight: 700;
+    display: none;
+  }
+  .stage-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .next-stage-btn {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #061109;
+    border: none;
+    padding: 11px 18px;
+    font-size: 15px;
+    font-weight: 900;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .next-stage-btn:hover { filter: brightness(1.06); }
+  .stage-secondary-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .stage-mini-skins {
+    background: #1d4ed8;
+    color: #fff;
+    border: none;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .stage-mini-shop {
+    background: #d97706;
+    color: #0b0d12;
+    border: none;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 900;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+
+  /* Écran Game Over */
   #overlay {
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    background: rgba(15, 18, 26, 0.95);
+    background: rgba(15, 18, 26, 0.96);
     border: 1px solid #3b445b;
     padding: 28px 36px;
     border-radius: 14px;
@@ -182,7 +267,7 @@ game_html = """
     z-index: 15;
   }
   #overlay h2 { font-size: 26px; margin-bottom: 10px; color: #f87171; }
-  #overlay p { margin-bottom: 18px; color: #cbd5e1; }
+  #overlay p { margin-bottom: 18px; color: #cbd5e1; line-height: 1.5; }
   .restart-btn {
     background: #ef4444;
     color: white;
@@ -294,10 +379,7 @@ game_html = """
     justify-content: space-between;
     text-align: center;
   }
-  .perk-card {
-    padding: 14px 12px;
-    justify-content: space-between;
-  }
+  .perk-card { padding: 14px 12px; }
   .item-card.locked { opacity: 0.68; border-style: dashed; }
   .item-card.equipped { border-color: #38bdf8; box-shadow: 0 0 0 1px #38bdf8 inset; }
   .item-card.vip-exclusive, .perk-card.vip-card {
@@ -334,11 +416,7 @@ game_html = """
     margin: 6px 0 10px 0;
     line-height: 1.35;
   }
-  .item-req {
-    font-size: 10px;
-    font-weight: 700;
-    margin-bottom: 6px;
-  }
+  .item-req { font-size: 10px; font-weight: 700; margin-bottom: 6px; }
   .unlocked-text { color: #4ade80; }
   .locked-text { color: #fbbf24; }
   .vip-text { color: #facc15; }
@@ -381,7 +459,7 @@ game_html = """
 <div id="hud">
   <div class="stat">❤️ PV : <span id="hp">120</span></div>
   <div class="stat ammo">🔫 Chargeur : <span id="ammo">16 / 16</span> <small id="reloadingText"></small></div>
-  <div class="stat wave">🌊 Vague : <span id="wave">1</span></div>
+  <div class="stat wave">🌊 Étape : <span id="wave">1</span></div>
   <div class="stat score">💀 Kills : <span id="kills">0</span> | Score : <span id="score">0</span></div>
   <div class="hud-actions">
     <span class="vip-tag" id="hudVipTag">👑 VIP</span>
@@ -407,10 +485,25 @@ game_html = """
 <div id="gameWrapper">
   <canvas id="game" width="940" height="505"></canvas>
 
+  <!-- ÉCRAN DE FIN DE CHAQUE ÉTAPE -->
+  <div id="stageClearOverlay">
+    <h2 id="stageClearTitle">🏁 ÉTAPE 1 TERMINÉE !</h2>
+    <div class="stage-sub">Zone sécurisée • Prêt pour l'étape suivante</div>
+    <div class="stage-summary-box" id="stageSummaryBox"></div>
+    <div class="stage-actions">
+      <button class="next-stage-btn" onclick="startNextStage()">▶️ Lancer l'étape suivante</button>
+      <div class="stage-secondary-row">
+        <button class="stage-mini-skins" onclick="openPanel('skins')">🎨 Voir / Équiper Skins</button>
+        <button class="stage-mini-shop" onclick="openPanel('shop')">🛒 Boutique VIP / ×2 XP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÉCRAN GAME OVER -->
   <div id="overlay">
     <h2 id="endTitle">💀 TU AS ÉTÉ DÉVORÉ</h2>
     <p id="endStats"></p>
-    <button class="restart-btn" onclick="resetGame()">🔄 Rejouer</button>
+    <button class="restart-btn" onclick="resetGame()">🔄 Rejouer depuis l'étape 1</button>
   </div>
 
   <!-- MODALE SKINS XP -->
@@ -461,7 +554,6 @@ const CURRENCIES = {
   MAD: { symbol: "DH", rate: 10.8, suffix: true }
 };
 
-// Optionnel : ajoute ici tes liens Stripe réels pour les achats en carte bancaire
 const STRIPE_LINKS = {
   // vip_pass: "https://buy.stripe.com/...",
   // xp_boost_2x: "https://buy.stripe.com/...",
@@ -493,7 +585,6 @@ const DIFFICULTIES = {
 let currentDiffKey = "easy";
 function getDiff() { return DIFFICULTIES[currentDiffKey] || DIFFICULTIES.easy; }
 
-// 10 SKINS PERSONNAGES XP
 const CHARACTER_SKINS = [
   { id: "char_recrue",   name: "Recrue",      reqLevel: 1,  reqXp: 0,    body: "#38bdf8", trim: "#0284c7", visor: "#e0f2fe", ring: null },
   { id: "char_commando", name: "Commando",    reqLevel: 2,  reqXp: 100,  body: "#4d7c0f", trim: "#365314", visor: "#bef264", ring: null },
@@ -507,7 +598,6 @@ const CHARACTER_SKINS = [
   { id: "char_gold",     name: "Gold Ops",    reqLevel: 10, reqXp: 2700, body: "#eab308", trim: "#fef08a", visor: "#ffffff", ring: "#facc15" }
 ];
 
-// 10 SKINS PISTOLETS XP
 const PISTOL_SKINS = [
   { id: "gun_std",     name: "Glock Standard", reqLevel: 1,  reqXp: 0,    gun: "#94a3b8", tip: "#cbd5e1", bullet: "#fde047", spark: "#fbbf24", laser: null },
   { id: "gun_chrome",  name: "Acier Chromé",   reqLevel: 2,  reqXp: 100,  gun: "#e2e8f0", tip: "#ffffff", bullet: "#f8fafc", spark: "#e2e8f0", laser: null },
@@ -521,7 +611,6 @@ const PISTOL_SKINS = [
   { id: "gun_dragon",  name: "Dragon Noir",    reqLevel: 10, reqXp: 2700, gun: "#18181b", tip: "#a855f7", bullet: "#e879f9", spark: "#c084fc", laser: "rgba(192,132,252,0.45)" }
 ];
 
-// SKINS EXCLUSIFS BOUTIQUE VIP
 const EXCLUSIVE_CHARS = [
   { id: "excl_char_overlord", name: "Shadow Overlord", reqXp: 0, vipOnly: true, priceEur: 5.99, body: "#111827", trim: "#facc15", visor: "#f43f5e", ring: "#facc15" }
 ];
@@ -543,9 +632,13 @@ let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
   equippedGun: "gun_std"
 };
 
-let activePanel = null; // 'skins' ou 'shop'
+let activePanel = null;
 let xpTab = "chars";
 let shopTab = "perks";
+let stageClearOpen = false;
+let stageXpEarned = 0;
+let stageKillsEarned = 0;
+let stageUnlocks = [];
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -575,36 +668,23 @@ function getLevelFromXp(xp) {
   return lvl;
 }
 
-function isXpSkinUnlocked(item) {
-  return state.xp >= item.reqXp;
-}
-
-function allCharacterSkins() {
-  return [...CHARACTER_SKINS, ...EXCLUSIVE_CHARS];
-}
-
-function allPistolSkins() {
-  return [...PISTOL_SKINS, ...EXCLUSIVE_GUNS];
-}
+function isXpSkinUnlocked(item) { return state.xp >= item.reqXp; }
+function allCharacterSkins() { return [...CHARACTER_SKINS, ...EXCLUSIVE_CHARS]; }
+function allPistolSkins() { return [...PISTOL_SKINS, ...EXCLUSIVE_GUNS]; }
 
 function canUseChar(skin) {
   if (skin.vipOnly) return state.isVip && state.ownedExclusives.includes(skin.id);
   return isXpSkinUnlocked(skin);
 }
-
 function canUseGun(skin) {
   if (skin.vipOnly) return state.isVip && state.ownedExclusives.includes(skin.id);
   return isXpSkinUnlocked(skin);
 }
-
 function getCharSkin() {
-  const found = allCharacterSkins().find(s => s.id === state.equippedChar && canUseChar(s));
-  return found || CHARACTER_SKINS[0];
+  return allCharacterSkins().find(s => s.id === state.equippedChar && canUseChar(s)) || CHARACTER_SKINS[0];
 }
-
 function getGunSkin() {
-  const found = allPistolSkins().find(s => s.id === state.equippedGun && canUseGun(s));
-  return found || PISTOL_SKINS[0];
+  return allPistolSkins().find(s => s.id === state.equippedGun && canUseGun(s)) || PISTOL_SKINS[0];
 }
 
 function getNewlyUnlockedNames(oldXp, newXp) {
@@ -616,7 +696,7 @@ function getNewlyUnlockedNames(oldXp, newXp) {
 }
 
 function gainXp(baseAmount) {
-  if (baseAmount <= 0) return;
+  if (baseAmount <= 0) return 0;
   let mult = 1;
   if (state.isVip) mult += 0.2;
   if (state.xpBoostSecondsLeft > 0) mult *= 2;
@@ -625,16 +705,70 @@ function gainXp(baseAmount) {
   const oldXp = state.xp;
   const oldLvl = getLevelFromXp(oldXp);
   state.xp += finalGain;
+  stageXpEarned += finalGain;
   const newLvl = getLevelFromXp(state.xp);
   saveState();
 
   const newly = getNewlyUnlockedNames(oldXp, state.xp);
   if (newly.length > 0) {
+    newly.forEach(n => { if (!stageUnlocks.includes(n)) stageUnlocks.push(n); });
     showToast(`🔓 Nouveau skin XP débloqué : ${newly.join(", ")} !`);
   } else if (newLvl > oldLvl) {
     showToast(`⭐ Niveau ${newLvl} atteint ! (+${finalGain} XP)`);
   }
   refreshUI();
+  return finalGain;
+}
+
+function openStageClearScreen() {
+  const d = getDiff();
+  const bonusBase = 100 * wave;
+  const bonusEarned = gainXp(bonusBase);
+
+  player.hp = Math.min(player.maxHp, player.hp + 30);
+  player.ammo = player.magSize;
+  reloading = false;
+  mouse.down = false;
+  stageClearOpen = true;
+  updateHud();
+
+  const activeTags = [];
+  if (state.isVip) activeTags.push("VIP +20% XP");
+  if (state.xpBoostSecondsLeft > 0) activeTags.push("Boost ×2 XP");
+  const multLabel = activeTags.length > 0 ? ` <em>(${activeTags.join(" + ")})</em>` : "";
+
+  document.getElementById("stageClearTitle").textContent = `🏁 FIN DE L'ÉTAPE ${wave} !`;
+  document.getElementById("stageSummaryBox").innerHTML = `
+    <div>💀 Zombies éliminés sur l'étape : <strong>${stageKillsEarned}</strong></div>
+    <div>🏆 Score total : <strong>${score}</strong></div>
+    <div>🎁 Bonus de fin d'étape : <span class="stage-xp-gain">+${bonusEarned} XP</span>${multLabel}</div>
+    <div>⭐ XP accumulée sur l'étape : <span class="stage-xp-gain">+${stageXpEarned} XP</span> (Total : <strong>${state.xp} XP</strong>)</div>
+    <div>❤️ Soin reçu : <strong>+30 PV</strong> (${Math.ceil(player.hp)}/${player.maxHp} PV) & chargeur rechargé</div>
+    <div class="stage-unlock-note" id="stageUnlockNote"></div>
+  `;
+
+  const unlockNote = document.getElementById("stageUnlockNote");
+  if (stageUnlocks.length > 0) {
+    unlockNote.style.display = "block";
+    unlockNote.textContent = `🔓 Nouveau(x) skin(s) débloqué(s) : ${stageUnlocks.join(", ")} !`;
+  } else {
+    unlockNote.style.display = "none";
+  }
+
+  document.getElementById("stageClearOverlay").style.display = "block";
+}
+
+function startNextStage() {
+  const d = getDiff();
+  wave++;
+  zombiesToSpawn = d.spawnCountBase + wave * d.spawnCountPerWave;
+  spawnTimer = 35;
+  stageXpEarned = 0;
+  stageKillsEarned = 0;
+  stageUnlocks = [];
+  stageClearOpen = false;
+  document.getElementById("stageClearOverlay").style.display = "none";
+  updateHud();
 }
 
 function refreshUI() {
@@ -727,10 +861,7 @@ function payEur(itemKey, priceEur) {
 }
 
 function buyVipPass() {
-  if (state.isVip) {
-    showToast("👑 Tu as déjà le statut VIP actif !");
-    return;
-  }
+  if (state.isVip) { showToast("👑 Tu as déjà le statut VIP actif !"); return; }
   if (!payEur("vip_pass", 7.99)) return;
   state.isVip = true;
   saveState();
@@ -843,7 +974,6 @@ function renderShopContent() {
     const grid = document.createElement("div");
     grid.className = "perk-grid";
 
-    // Carte 1 : VIP
     const vipCard = document.createElement("div");
     vipCard.className = "perk-card vip-card";
     vipCard.innerHTML = `
@@ -856,19 +986,17 @@ function renderShopContent() {
     `;
     grid.appendChild(vipCard);
 
-    // Carte 2 : Boost XP x2
     const boostCard = document.createElement("div");
     boostCard.className = "perk-card";
     const boostSec = Math.ceil(state.xpBoostSecondsLeft);
     boostCard.innerHTML = `
       <div class="perk-icon">⚡</div>
       <div class="perk-name">Boost d'XP ×2 (120s)</div>
-      <div class="perk-desc">Double toute l'XP gagnée (kills & vagues) pendant 2 minutes.<br><span class="unlocked-text">${boostSec > 0 ? `Actif : ${boostSec}s restantes` : "Inactif"}</span></div>
+      <div class="perk-desc">Double toute l'XP gagnée (kills & étapes) pendant 2 minutes.<br><span class="unlocked-text">${boostSec > 0 ? `Actif : ${boostSec}s restantes` : "Inactif"}</span></div>
       <button class="action-btn buy-btn" id="btnBuyBoost">Acheter ×2 XP • ${formatMoney(2.99)}</button>
     `;
     grid.appendChild(boostCard);
 
-    // Carte 3 : Pack +1000 XP
     const xpCard = document.createElement("div");
     xpCard.className = "perk-card";
     xpCard.innerHTML = `
@@ -925,7 +1053,6 @@ function renderShopContent() {
   }
 }
 
-// --- MOTEUR DE JEU ---
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
@@ -956,6 +1083,10 @@ function resetGame() {
   score = 0;
   kills = 0;
   wave = 1;
+  stageXpEarned = 0;
+  stageKillsEarned = 0;
+  stageUnlocks = [];
+  stageClearOpen = false;
   zombiesToSpawn = d.spawnCountBase;
   spawnTimer = 30;
   gameOver = false;
@@ -963,6 +1094,7 @@ function resetGame() {
   reloading = false;
   reloadTimer = 0;
   overlay.style.display = "none";
+  document.getElementById("stageClearOverlay").style.display = "none";
   updateHud();
 }
 
@@ -974,7 +1106,8 @@ function startReload() {
 
 window.addEventListener("keydown", e => {
   keys[e.key.toLowerCase()] = true;
-  if (e.key.toLowerCase() === "r" && !activePanel) startReload();
+  if (e.key.toLowerCase() === "r" && !activePanel && !stageClearOpen) startReload();
+  if (e.key === "Enter" && stageClearOpen && !activePanel) startNextStage();
   if (e.key === "Escape" && activePanel) closePanels();
 });
 window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
@@ -984,7 +1117,7 @@ canvas.addEventListener("mousemove", e => {
   mouse.x = (e.clientX - rect.left) * (canvas.width / rect.width);
   mouse.y = (e.clientY - rect.top) * (canvas.height / rect.height);
 });
-canvas.addEventListener("mousedown", e => { if (e.button === 0 && !activePanel) mouse.down = true; });
+canvas.addEventListener("mousedown", e => { if (e.button === 0 && !activePanel && !stageClearOpen) mouse.down = true; });
 window.addEventListener("mouseup", e => { if (e.button === 0) mouse.down = false; });
 
 function spawnZombie() {
@@ -1012,7 +1145,7 @@ function spawnZombie() {
 
 function shoot() {
   const now = Date.now();
-  if (activePanel || reloading || now - lastShot < 165) return;
+  if (activePanel || stageClearOpen || reloading || now - lastShot < 165) return;
   if (player.ammo <= 0) { startReload(); return; }
 
   const d = getDiff();
@@ -1072,7 +1205,7 @@ function update(dt) {
     }
   }
 
-  if (gameOver || activePanel) return;
+  if (gameOver || activePanel || stageClearOpen) return;
   const d = getDiff();
 
   let dx = 0, dy = 0;
@@ -1110,13 +1243,8 @@ function update(dt) {
       spawnTimer = Math.max(32, d.spawnDelayBase - wave * 2);
     }
   } else if (zombies.length === 0) {
-    const waveXpBonus = 100 * wave;
-    wave++;
-    zombiesToSpawn = d.spawnCountBase + wave * d.spawnCountPerWave;
-    player.hp = Math.min(player.maxHp, player.hp + 30);
-    player.ammo = player.magSize;
-    gainXp(waveXpBonus);
-    updateHud();
+    openStageClearScreen();
+    return;
   }
 
   for (let i = bullets.length - 1; i >= 0; i--) {
@@ -1151,6 +1279,7 @@ function update(dt) {
         pickUps.push({ x: z.x, y: z.y, type: Math.random() < 0.65 ? "heal" : "ammo" });
       }
       kills++;
+      stageKillsEarned++;
       score += z.brute ? 50 : 20;
       gainXp(z.brute ? 60 : 25);
       zombies.splice(i, 1);
@@ -1164,8 +1293,8 @@ function update(dt) {
       updateHud();
       if (player.hp <= 0) {
         gameOver = true;
-        document.getElementById("endTitle").textContent = "💀 LES ZOMBIES T'ONT EU";
-        document.getElementById("endStats").textContent = `Vague : ${wave} • Kills : ${kills} • Score : ${score} • XP Total : ${state.xp}`;
+        document.getElementById("endTitle").textContent = "💀 TU AS ÉTÉ DÉVORÉ";
+        document.getElementById("endStats").textContent = `Étape : ${wave} • Kills : ${kills} • Score : ${score} • XP Total : ${state.xp}`;
         overlay.style.display = "block";
       }
     }
