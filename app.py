@@ -1,7 +1,7 @@
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="DEADZONE — Boutique & Skins", page_icon="🔫", layout="wide")
+st.set_page_config(page_title="DEADZONE — Skins & XP", page_icon="🔫", layout="wide")
 
 st.markdown("""
 <style>
@@ -10,7 +10,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 st.title("🔫 DEADZONE : Chasse aux Zombies")
-st.caption("Déplace-toi avec **ZQSD** ou **Flèches** • Vise avec la **souris** • **Clic gauche** pour tirer • **R** pour recharger • Ouvre la **🛒 Boutique** pour débloquer les 10 personnages et 10 pistolets")
+st.caption("Déplace-toi avec **ZQSD** ou **Flèches** • Vise avec la **souris** • **Clic gauche** pour tirer • **R** pour recharger • Gagne de l'**XP** pour débloquer les **20 skins**")
 
 game_html = """
 <!DOCTYPE html>
@@ -55,17 +55,27 @@ game_html = """
     align-items: center;
     gap: 8px;
   }
-  .wallet-badge {
+  select.diff-select {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    padding: 5px 8px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .xp-badge {
     background: #0f172a;
-    border: 1px solid #334155;
+    border: 1px solid #3b82f6;
     padding: 5px 10px;
     border-radius: 7px;
-    color: #4ade80;
+    color: #93c5fd;
     font-size: 13px;
   }
-  .shop-open-btn {
-    background: linear-gradient(135deg, #f59e0b, #d97706);
-    color: #0b0d12;
+  .skins-open-btn {
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    color: #ffffff;
     border: none;
     padding: 6px 14px;
     border-radius: 7px;
@@ -74,22 +84,39 @@ game_html = """
     cursor: pointer;
     transition: transform 0.1s ease;
   }
-  .shop-open-btn:hover { transform: scale(1.03); }
+  .skins-open-btn:hover { transform: scale(1.03); }
 
-  #equippedBar {
+  #xpSubBar {
     width: 940px;
     max-width: 98vw;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 14px;
     background: #10141c;
     border-left: 1px solid #2a3142;
     border-right: 1px solid #2a3142;
     padding: 6px 16px;
     font-size: 12px;
-    color: #94a3b8;
+    color: #cbd5e1;
+    flex-wrap: wrap;
   }
-  #equippedBar strong { color: #e2e8f0; }
+  .xp-track {
+    flex: 1;
+    min-width: 180px;
+    height: 8px;
+    background: #1e293b;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid #334155;
+  }
+  .xp-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #a855f7);
+    transition: width 0.2s ease;
+  }
+  #xpSubBar strong { color: #f8fafc; }
 
   #gameWrapper {
     position: relative;
@@ -105,7 +132,6 @@ game_html = """
     cursor: crosshair;
   }
 
-  /* Fenêtre Game Over */
   #overlay {
     position: absolute;
     top: 50%;
@@ -132,8 +158,7 @@ game_html = """
     cursor: pointer;
   }
 
-  /* Boutique Modale */
-  #shopModal {
+  #skinsModal {
     position: absolute;
     inset: 0;
     background: rgba(10, 13, 20, 0.97);
@@ -145,7 +170,7 @@ game_html = """
     z-index: 25;
     overflow: hidden;
   }
-  .shop-header {
+  .modal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -155,22 +180,29 @@ game_html = """
     flex-wrap: wrap;
     gap: 8px;
   }
-  .shop-title { font-size: 18px; font-weight: 800; color: #fbbf24; }
-  .shop-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  select, .topup-btn, .close-shop-btn {
+  .modal-title { font-size: 18px; font-weight: 800; color: #38bdf8; }
+  .modal-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .level-pill {
     background: #1e293b;
-    color: #f8fafc;
     border: 1px solid #475569;
-    padding: 5px 10px;
+    color: #f8fafc;
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .close-btn {
+    background: #dc2626;
+    border: 1px solid #ef4444;
+    color: #f8fafc;
+    padding: 5px 12px;
     border-radius: 6px;
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
   }
-  .topup-btn { background: #15803d; border-color: #22c55e; }
-  .close-shop-btn { background: #dc2626; border-color: #ef4444; }
 
-  .shop-tabs {
+  .modal-tabs {
     display: flex;
     gap: 8px;
     margin-bottom: 10px;
@@ -192,7 +224,7 @@ game_html = """
     color: #ffffff;
   }
 
-  .shop-grid {
+  .skins-grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 10px;
@@ -210,6 +242,10 @@ game_html = """
     align-items: center;
     justify-content: space-between;
     text-align: center;
+  }
+  .item-card.locked {
+    opacity: 0.68;
+    border-style: dashed;
   }
   .item-card.equipped {
     border-color: #38bdf8;
@@ -234,21 +270,18 @@ game_html = """
     font-size: 12px;
     font-weight: 700;
     color: #f1f5f9;
-    margin-bottom: 3px;
+    margin-bottom: 2px;
   }
-  .item-rarity {
+  .item-req {
     font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 7px;
     font-weight: 700;
+    margin-bottom: 7px;
+    color: #94a3b8;
   }
-  .r-commun { color: #94a3b8; }
-  .r-rare { color: #38bdf8; }
-  .r-epique { color: #c084fc; }
-  .r-legendaire { color: #fbbf24; }
+  .item-req.unlocked-text { color: #4ade80; }
+  .item-req.locked-text { color: #fbbf24; }
 
-  .buy-btn {
+  .action-btn {
     width: 100%;
     padding: 6px 4px;
     border: none;
@@ -257,10 +290,21 @@ game_html = """
     font-weight: 800;
     cursor: pointer;
   }
-  .buy-btn.price { background: #16a34a; color: #fff; }
-  .buy-btn.price:hover { background: #15803d; }
-  .buy-btn.equip { background: #334155; color: #f8fafc; }
-  .buy-btn.equipped { background: #0284c7; color: #fff; cursor: default; }
+  .action-btn.locked-btn {
+    background: #1e293b;
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+  .action-btn.equip {
+    background: #334155;
+    color: #f8fafc;
+  }
+  .action-btn.equip:hover { background: #475569; }
+  .action-btn.equipped {
+    background: #0284c7;
+    color: #fff;
+    cursor: default;
+  }
 
   #toast {
     position: absolute;
@@ -281,23 +325,29 @@ game_html = """
 <body>
 
 <div id="hud">
-  <div class="stat">❤️ PV : <span id="hp">100</span></div>
-  <div class="stat ammo">🔫 Chargeur : <span id="ammo">12 / 12</span> <small id="reloadingText"></small></div>
+  <div class="stat">❤️ PV : <span id="hp">120</span></div>
+  <div class="stat ammo">🔫 Chargeur : <span id="ammo">16 / 16</span> <small id="reloadingText"></small></div>
   <div class="stat wave">🌊 Vague : <span id="wave">1</span></div>
   <div class="stat score">💀 Kills : <span id="kills">0</span> | Score : <span id="score">0</span></div>
   <div class="hud-actions">
-    <div class="wallet-badge">💳 Solde : <span id="walletDisplay">15,00 €</span></div>
-    <button class="shop-open-btn" onclick="openShop()">🛒 BOUTIQUE (20 SKINS)</button>
+    <select class="diff-select" id="diffSelect" onchange="changeDifficulty()">
+      <option value="easy" selected>🟢 Facile</option>
+      <option value="normal">🟡 Normal</option>
+      <option value="hard">🔴 Difficile</option>
+    </select>
+    <div class="xp-badge">⭐ Niv. <span id="hudLevel">1</span> (<span id="hudXp">0</span> XP)</div>
+    <button class="skins-open-btn" onclick="openModal()">🎨 SKINS & XP (20)</button>
   </div>
 </div>
 
-<div id="equippedBar">
-  <div>🧍 Personnage : <strong id="eqCharName">Recrue</strong></div>
-  <div>🔫 Pistolet : <strong id="eqGunName">Glock Standard</strong></div>
+<div id="xpSubBar">
+  <div>🧍 Skin : <strong id="eqCharName">Recrue</strong> &nbsp;|&nbsp; 🔫 Arme : <strong id="eqGunName">Glock Standard</strong></div>
+  <div class="xp-track"><div class="xp-fill" id="xpBarFill"></div></div>
+  <div id="xpNextLabel">Prochain niveau : 100 XP</div>
 </div>
 
 <div id="gameWrapper">
-  <canvas id="game" width="940" height="510"></canvas>
+  <canvas id="game" width="940" height="505"></canvas>
 
   <div id="overlay">
     <h2 id="endTitle">💀 TU AS ÉTÉ DÉVORÉ</h2>
@@ -305,95 +355,160 @@ game_html = """
     <button class="restart-btn" onclick="resetGame()">🔄 Rejouer</button>
   </div>
 
-  <div id="shopModal">
-    <div class="shop-header">
-      <div class="shop-title">🛒 BOUTIQUE OFFICIELLE DEADZONE</div>
-      <div class="shop-controls">
-        <select id="currencySelect" onchange="changeCurrency()">
-          <option value="EUR">EUR (€)</option>
-          <option value="USD">USD ($)</option>
-          <option value="MAD">MAD (DH)</option>
-        </select>
-        <button class="topup-btn" onclick="topUpWallet()">+ Ajouter 10,00 € (Test)</button>
-        <button class="close-shop-btn" onclick="closeShop()">✖ Fermer</button>
+  <div id="skinsModal">
+    <div class="modal-header">
+      <div class="modal-title">🎨 ARSENAL & PROGRESSION XP</div>
+      <div class="modal-controls">
+        <div class="level-pill" id="modalXpSummary">Niveau 1 • 0 XP total</div>
+        <button class="close-btn" onclick="closeModal()">✖ Fermer</button>
       </div>
     </div>
 
-    <div class="shop-tabs">
+    <div class="modal-tabs">
       <button class="tab-btn active" id="tabChars" onclick="switchTab('chars')">🧍 Skins Personnages (10)</button>
       <button class="tab-btn" id="tabGuns" onclick="switchTab('guns')">🔫 Skins Pistolets (10)</button>
     </div>
 
-    <div class="shop-grid" id="shopGrid"></div>
+    <div class="skins-grid" id="skinsGrid"></div>
   </div>
 
   <div id="toast"></div>
 </div>
 
 <script>
-// Taux de conversion depuis l'Euro pour l'affichage en vraie monnaie
-const CURRENCIES = {
-  EUR: { symbol: "€", rate: 1, suffix: true },
-  USD: { symbol: "$", rate: 1.10, suffix: false },
-  MAD: { symbol: "DH", rate: 10.8, suffix: true }
+const DIFFICULTIES = {
+  easy: {
+    maxHp: 120,
+    magSize: 16,
+    playerSpeed: 4.2,
+    bulletDmg: 35,
+    zombieSpeedMult: 0.68,
+    zombieHpMult: 0.75,
+    zombieDmgMult: 0.45,
+    spawnCountBase: 5,
+    spawnCountPerWave: 2,
+    spawnDelayBase: 85,
+    bruteChanceMax: 0.12,
+    dropChance: 0.30,
+    reloadFrames: 45
+  },
+  normal: {
+    maxHp: 110,
+    magSize: 14,
+    playerSpeed: 3.9,
+    bulletDmg: 30,
+    zombieSpeedMult: 0.85,
+    zombieHpMult: 0.9,
+    zombieDmgMult: 0.75,
+    spawnCountBase: 7,
+    spawnCountPerWave: 3,
+    spawnDelayBase: 65,
+    bruteChanceMax: 0.20,
+    dropChance: 0.22,
+    reloadFrames: 55
+  },
+  hard: {
+    maxHp: 100,
+    magSize: 12,
+    playerSpeed: 3.7,
+    bulletDmg: 28,
+    zombieSpeedMult: 1.0,
+    zombieHpMult: 1.0,
+    zombieDmgMult: 1.0,
+    spawnCountBase: 8,
+    spawnCountPerWave: 4,
+    spawnDelayBase: 55,
+    bruteChanceMax: 0.28,
+    dropChance: 0.16,
+    reloadFrames: 60
+  }
 };
 
-// Optionnel : colle ici tes vrais liens de paiement Stripe (ex: "https://buy.stripe.com/...")
-const STRIPE_LINKS = {
-  // char_gold: "https://buy.stripe.com/ton_lien_ici",
-  // gun_dragon: "https://buy.stripe.com/ton_lien_ici"
-};
+let currentDiffKey = "easy";
+function getDiff() {
+  return DIFFICULTIES[currentDiffKey] || DIFFICULTIES.easy;
+}
 
-// 10 SKINS DE PERSONNAGES
 const CHARACTER_SKINS = [
-  { id: "char_recrue",   name: "Recrue",      rarity: "commun",     priceEur: 0.00, body: "#38bdf8", trim: "#0284c7", visor: "#e0f2fe", ring: null },
-  { id: "char_commando", name: "Commando",    rarity: "commun",     priceEur: 0.99, body: "#4d7c0f", trim: "#365314", visor: "#bef264", ring: null },
-  { id: "char_swat",     name: "Agent SWAT",  rarity: "rare",       priceEur: 1.99, body: "#1e293b", trim: "#64748b", visor: "#38bdf8", ring: "#475569" },
-  { id: "char_arctic",   name: "Arctique",    rarity: "rare",       priceEur: 2.49, body: "#e2e8f0", trim: "#94a3b8", visor: "#0ea5e9", ring: "#bae6fd" },
-  { id: "char_bio",      name: "Biohazard",   rarity: "rare",       priceEur: 2.99, body: "#84cc16", trim: "#1a2e05", visor: "#fef08a", ring: "#65a30d" },
-  { id: "char_neon",     name: "Cyber Néon",  rarity: "epique",     priceEur: 3.99, body: "#06b6d4", trim: "#ec4899", visor: "#fdf4ff", ring: "#ec4899" },
-  { id: "char_inferno",  name: "Inferno",     rarity: "epique",     priceEur: 4.49, body: "#ea580c", trim: "#7f1d1d", visor: "#fde047", ring: "#ef4444" },
-  { id: "char_phantom",  name: "Phantom",     rarity: "epique",     priceEur: 4.99, body: "#7e22ce", trim: "#e9d5ff", visor: "#f0abfc", ring: "#a855f7" },
-  { id: "char_samurai",  name: "Samouraï X",  rarity: "legendaire", priceEur: 6.99, body: "#dc2626", trim: "#fbbf24", visor: "#ffffff", ring: "#f59e0b" },
-  { id: "char_gold",     name: "Gold Ops",    rarity: "legendaire", priceEur: 9.99, body: "#eab308", trim: "#fef08a", visor: "#ffffff", ring: "#facc15" }
+  { id: "char_recrue",   name: "Recrue",      reqLevel: 1,  reqXp: 0,    body: "#38bdf8", trim: "#0284c7", visor: "#e0f2fe", ring: null },
+  { id: "char_commando", name: "Commando",    reqLevel: 2,  reqXp: 100,  body: "#4d7c0f", trim: "#365314", visor: "#bef264", ring: null },
+  { id: "char_swat",     name: "Agent SWAT",  reqLevel: 3,  reqXp: 250,  body: "#1e293b", trim: "#64748b", visor: "#38bdf8", ring: "#475569" },
+  { id: "char_arctic",   name: "Arctique",    reqLevel: 4,  reqXp: 450,  body: "#e2e8f0", trim: "#94a3b8", visor: "#0ea5e9", ring: "#bae6fd" },
+  { id: "char_bio",      name: "Biohazard",   reqLevel: 5,  reqXp: 700,  body: "#84cc16", trim: "#1a2e05", visor: "#fef08a", ring: "#65a30d" },
+  { id: "char_neon",     name: "Cyber Néon",  reqLevel: 6,  reqXp: 1000, body: "#06b6d4", trim: "#ec4899", visor: "#fdf4ff", ring: "#ec4899" },
+  { id: "char_inferno",  name: "Inferno",     reqLevel: 7,  reqXp: 1350, body: "#ea580c", trim: "#7f1d1d", visor: "#fde047", ring: "#ef4444" },
+  { id: "char_phantom",  name: "Phantom",     reqLevel: 8,  reqXp: 1750, body: "#7e22ce", trim: "#e9d5ff", visor: "#f0abfc", ring: "#a855f7" },
+  { id: "char_samurai",  name: "Samouraï X",  reqLevel: 9,  reqXp: 2200, body: "#dc2626", trim: "#fbbf24", visor: "#ffffff", ring: "#f59e0b" },
+  { id: "char_gold",     name: "Gold Ops",    reqLevel: 10, reqXp: 2700, body: "#eab308", trim: "#fef08a", visor: "#ffffff", ring: "#facc15" }
 ];
 
-// 10 SKINS DE PISTOLETS
 const PISTOL_SKINS = [
-  { id: "gun_std",     name: "Glock Standard",  rarity: "commun",     priceEur: 0.00, gun: "#94a3b8", tip: "#cbd5e1", bullet: "#fde047", spark: "#fbbf24", laser: null },
-  { id: "gun_chrome",  name: "Acier Chromé",    rarity: "commun",     priceEur: 0.99, gun: "#e2e8f0", tip: "#ffffff", bullet: "#f8fafc", spark: "#e2e8f0", laser: null },
-  { id: "gun_tact",    name: "Tactique Laser",  rarity: "rare",       priceEur: 1.99, gun: "#334155", tip: "#ef4444", bullet: "#fca5a5", spark: "#f87171", laser: "rgba(239,68,68,0.35)" },
-  { id: "gun_toxic",   name: "Viper Toxic",     rarity: "rare",       priceEur: 2.49, gun: "#22c55e", tip: "#bbf7d0", bullet: "#4ade80", spark: "#86efac", laser: "rgba(74,222,128,0.3)" },
-  { id: "gun_emerald", name: "Émeraude",        rarity: "rare",       priceEur: 2.99, gun: "#059669", tip: "#6ee7b7", bullet: "#34d399", spark: "#a7f3d0", laser: null },
-  { id: "gun_plasma",  name: "Plasma Bleu",     rarity: "epique",     priceEur: 3.99, gun: "#0284c7", tip: "#38bdf8", bullet: "#22d3ee", spark: "#67e8f9", laser: "rgba(34,211,238,0.35)" },
-  { id: "gun_magma",   name: "Magma Core",      rarity: "epique",     priceEur: 4.49, gun: "#c2410c", tip: "#fb923c", bullet: "#ff5722", spark: "#facc15", laser: null },
-  { id: "gun_ruby",    name: "Royal Ruby",      rarity: "epique",     priceEur: 4.99, gun: "#be123c", tip: "#fda4af", bullet: "#fb7185", spark: "#fecdd3", laser: "rgba(251,113,133,0.35)" },
-  { id: "gun_gold",    name: "Desert Gold",     rarity: "legendaire", priceEur: 6.99, gun: "#eab308", tip: "#fef08a", bullet: "#fde047", spark: "#fef08a", laser: "rgba(250,204,21,0.35)" },
-  { id: "gun_dragon",  name: "Dragon Noir",     rarity: "legendaire", priceEur: 8.99, gun: "#18181b", tip: "#a855f7", bullet: "#e879f9", spark: "#c084fc", laser: "rgba(192,132,252,0.45)" }
+  { id: "gun_std",     name: "Glock Standard", reqLevel: 1,  reqXp: 0,    gun: "#94a3b8", tip: "#cbd5e1", bullet: "#fde047", spark: "#fbbf24", laser: null },
+  { id: "gun_chrome",  name: "Acier Chromé",   reqLevel: 2,  reqXp: 100,  gun: "#e2e8f0", tip: "#ffffff", bullet: "#f8fafc", spark: "#e2e8f0", laser: null },
+  { id: "gun_tact",    name: "Tactique Laser", reqLevel: 3,  reqXp: 250,  gun: "#334155", tip: "#ef4444", bullet: "#fca5a5", spark: "#f87171", laser: "rgba(239,68,68,0.35)" },
+  { id: "gun_toxic",   name: "Viper Toxic",    reqLevel: 4,  reqXp: 450,  gun: "#22c55e", tip: "#bbf7d0", bullet: "#4ade80", spark: "#86efac", laser: "rgba(74,222,128,0.3)" },
+  { id: "gun_emerald", name: "Émeraude",       reqLevel: 5,  reqXp: 700,  gun: "#059669", tip: "#6ee7b7", bullet: "#34d399", spark: "#a7f3d0", laser: null },
+  { id: "gun_plasma",  name: "Plasma Bleu",    reqLevel: 6,  reqXp: 1000, gun: "#0284c7", tip: "#38bdf8", bullet: "#22d3ee", spark: "#67e8f9", laser: "rgba(34,211,238,0.35)" },
+  { id: "gun_magma",   name: "Magma Core",     reqLevel: 7,  reqXp: 1350, gun: "#c2410c", tip: "#fb923c", bullet: "#ff5722", spark: "#facc15", laser: null },
+  { id: "gun_ruby",    name: "Royal Ruby",     reqLevel: 8,  reqXp: 1750, gun: "#be123c", tip: "#fda4af", bullet: "#fb7185", spark: "#fecdd3", laser: "rgba(251,113,133,0.35)" },
+  { id: "gun_gold",    name: "Desert Gold",    reqLevel: 9,  reqXp: 2200, gun: "#eab308", tip: "#fef08a", bullet: "#fde047", spark: "#fef08a", laser: "rgba(250,204,21,0.35)" },
+  { id: "gun_dragon",  name: "Dragon Noir",    reqLevel: 10, reqXp: 2700, gun: "#18181b", tip: "#a855f7", bullet: "#e879f9", spark: "#c084fc", laser: "rgba(192,132,252,0.45)" }
 ];
 
-// État sauvegardé (Portefeuille & Skins débloqués)
-const STORAGE_KEY = "deadzone_store_v1";
-let storeState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
-  walletEur: 15.00,
-  currency: "EUR",
-  unlocked: ["char_recrue", "gun_std"],
+const LEVEL_THRESHOLDS = [0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700, 3300];
+
+const STORAGE_KEY = "deadzone_xp_skins_v1";
+let prog = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
+  xp: 0,
   equippedChar: "char_recrue",
   equippedGun: "gun_std"
 };
 
 let activeTab = "chars";
-let shopOpen = false;
+let modalOpen = false;
 
-function saveStore() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(storeState));
+function saveProg() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(prog));
 }
 
-function formatMoney(eurAmount) {
-  if (eurAmount === 0) return "GRATUIT";
-  const cur = CURRENCIES[storeState.currency] || CURRENCIES.EUR;
-  const val = (eurAmount * cur.rate).toFixed(2).replace(".", ",");
-  return cur.suffix ? `${val} ${cur.symbol}` : `${cur.symbol}${val}`;
+function getLevelFromXp(xp) {
+  let lvl = 1;
+  for (let i = 1; i < LEVEL_THRESHOLDS.length; i++) {
+    if (xp >= LEVEL_THRESHOLDS[i]) lvl = i + 1;
+    else break;
+  }
+  return lvl;
+}
+
+function isSkinUnlocked(item) {
+  return prog.xp >= item.reqXp;
+}
+
+function getNewlyUnlockedNames(oldXp, newXp) {
+  const names = [];
+  [...CHARACTER_SKINS, ...PISTOL_SKINS].forEach(item => {
+    if (oldXp < item.reqXp && newXp >= item.reqXp) {
+      names.push(item.name);
+    }
+  });
+  return names;
+}
+
+function gainXp(amount) {
+  if (amount <= 0) return;
+  const oldXp = prog.xp;
+  const oldLvl = getLevelFromXp(oldXp);
+  prog.xp += amount;
+  const newLvl = getLevelFromXp(prog.xp);
+  saveProg();
+
+  const newlyUnlocked = getNewlyUnlockedNames(oldXp, prog.xp);
+  if (newlyUnlocked.length > 0) {
+    showToast(`🔓 Nouveau skin débloqué : ${newlyUnlocked.join(", ")} !`);
+  } else if (newLvl > oldLvl) {
+    showToast(`⭐ Niveau ${newLvl} atteint ! (+${amount} XP)`);
+  }
+  refreshXpUI();
 }
 
 function showToast(msg) {
@@ -401,104 +516,84 @@ function showToast(msg) {
   t.textContent = msg;
   t.style.display = "block";
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 2600);
+  window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 3000);
 }
 
 function getCharSkin() {
-  return CHARACTER_SKINS.find(s => s.id === storeState.equippedChar) || CHARACTER_SKINS[0];
+  return CHARACTER_SKINS.find(s => s.id === prog.equippedChar && isSkinUnlocked(s)) || CHARACTER_SKINS[0];
 }
 
 function getGunSkin() {
-  return PISTOL_SKINS.find(s => s.id === storeState.equippedGun) || PISTOL_SKINS[0];
+  return PISTOL_SKINS.find(s => s.id === prog.equippedGun && isSkinUnlocked(s)) || PISTOL_SKINS[0];
 }
 
-function refreshStoreUI() {
-  document.getElementById("walletDisplay").textContent = formatMoney(storeState.walletEur);
-  document.getElementById("currencySelect").value = storeState.currency;
+function refreshXpUI() {
+  const lvl = getLevelFromXp(prog.xp);
+  const curThreshold = LEVEL_THRESHOLDS[Math.min(lvl - 1, LEVEL_THRESHOLDS.length - 1)] || 0;
+  const nextThreshold = LEVEL_THRESHOLDS[Math.min(lvl, LEVEL_THRESHOLDS.length - 1)] || (curThreshold + 600);
+  const span = Math.max(1, nextThreshold - curThreshold);
+  const pct = Math.max(0, Math.min(100, ((prog.xp - curThreshold) / span) * 100));
+
+  document.getElementById("hudLevel").textContent = lvl;
+  document.getElementById("hudXp").textContent = prog.xp;
+  document.getElementById("xpBarFill").style.width = `${pct}%`;
+  document.getElementById("xpNextLabel").textContent = `Prochain niveau : ${nextThreshold} XP`;
+  document.getElementById("modalXpSummary").textContent = `Niveau ${lvl} • ${prog.xp} XP total`;
   document.getElementById("eqCharName").textContent = getCharSkin().name;
   document.getElementById("eqGunName").textContent = getGunSkin().name;
-  renderShopGrid();
+
+  if (modalOpen) renderSkinsGrid();
 }
 
-function changeCurrency() {
-  storeState.currency = document.getElementById("currencySelect").value;
-  saveStore();
-  refreshStoreUI();
+function changeDifficulty() {
+  currentDiffKey = document.getElementById("diffSelect").value;
+  resetGame();
+  showToast(`🎯 Difficulté réglée sur : ${document.getElementById("diffSelect").selectedOptions[0].text}`);
 }
 
-function topUpWallet() {
-  storeState.walletEur = +(storeState.walletEur + 10.00).toFixed(2);
-  saveStore();
-  refreshStoreUI();
-  showToast(`💳 +${formatMoney(10)} ajoutés à ton solde !`);
-}
-
-function openShop() {
-  shopOpen = true;
+function openModal() {
+  modalOpen = true;
   mouse.down = false;
-  document.getElementById("shopModal").style.display = "flex";
-  refreshStoreUI();
+  document.getElementById("skinsModal").style.display = "flex";
+  refreshXpUI();
 }
 
-function closeShop() {
-  shopOpen = false;
-  document.getElementById("shopModal").style.display = "none";
+function closeModal() {
+  modalOpen = false;
+  document.getElementById("skinsModal").style.display = "none";
 }
 
 function switchTab(tab) {
   activeTab = tab;
   document.getElementById("tabChars").classList.toggle("active", tab === "chars");
   document.getElementById("tabGuns").classList.toggle("active", tab === "guns");
-  renderShopGrid();
+  renderSkinsGrid();
 }
 
-function handleItemAction(type, id) {
+function equipSkin(type, id) {
   const list = type === "chars" ? CHARACTER_SKINS : PISTOL_SKINS;
   const item = list.find(x => x.id === id);
-  if (!item) return;
+  if (!item || !isSkinUnlocked(item)) return;
 
-  const isUnlocked = storeState.unlocked.includes(id);
-  if (isUnlocked) {
-    if (type === "chars") storeState.equippedChar = id;
-    else storeState.equippedGun = id;
-    saveStore();
-    refreshStoreUI();
-    showToast(`✅ ${item.name} équipé !`);
-    return;
-  }
-
-  // Si un vrai lien Stripe est configuré pour cet article, ouverture du paiement réel
-  if (STRIPE_LINKS[id]) {
-    window.open(STRIPE_LINKS[id], "_blank");
-    return;
-  }
-
-  if (storeState.walletEur < item.priceEur) {
-    showToast("❌ Solde insuffisant ! Clique sur '+ Ajouter 10,00 €'.");
-    return;
-  }
-
-  storeState.walletEur = +(storeState.walletEur - item.priceEur).toFixed(2);
-  storeState.unlocked.push(id);
-  if (type === "chars") storeState.equippedChar = id;
-  else storeState.equippedGun = id;
-  saveStore();
-  refreshStoreUI();
-  showToast(`🎉 Achat réussi : ${item.name} (${formatMoney(item.priceEur)}) !`);
+  if (type === "chars") prog.equippedChar = id;
+  else prog.equippedGun = id;
+  saveProg();
+  refreshXpUI();
+  showToast(`✅ ${item.name} équipé !`);
 }
 
-function renderShopGrid() {
-  const grid = document.getElementById("shopGrid");
+function renderSkinsGrid() {
+  const grid = document.getElementById("skinsGrid");
   grid.innerHTML = "";
   const list = activeTab === "chars" ? CHARACTER_SKINS : PISTOL_SKINS;
-  const equippedId = activeTab === "chars" ? storeState.equippedChar : storeState.equippedGun;
+  const equippedId = activeTab === "chars" ? prog.equippedChar : prog.equippedGun;
 
   list.forEach(item => {
-    const unlocked = storeState.unlocked.includes(item.id);
+    const unlocked = isSkinUnlocked(item);
     const equipped = equippedId === item.id;
 
     const card = document.createElement("div");
-    card.className = "item-card" + (equipped ? " equipped" : "");
+    card.className = "item-card" + (!unlocked ? " locked" : "") + (equipped ? " equipped" : "");
 
     let previewHtml = "";
     if (activeTab === "chars") {
@@ -510,8 +605,13 @@ function renderShopGrid() {
       previewHtml = `<div class="preview-gun" style="background:linear-gradient(90deg, ${item.gun} 70%, ${item.tip} 70%); border:1px solid #475569;"></div>`;
     }
 
-    let btnClass = "price";
-    let btnLabel = `Acheter • ${formatMoney(item.priceEur)}`;
+    const reqClass = unlocked ? "unlocked-text" : "locked-text";
+    const reqText = item.reqXp === 0
+      ? "Départ • Niv. 1"
+      : (unlocked ? `✔ Débloqué (Niv. ${item.reqLevel})` : `🔒 Niv. ${item.reqLevel} • ${item.reqXp} XP`);
+
+    let btnClass = "locked-btn";
+    let btnLabel = `${item.reqXp} XP requis`;
     if (equipped) {
       btnClass = "equipped";
       btnLabel = "✔ Équipé";
@@ -523,11 +623,13 @@ function renderShopGrid() {
     card.innerHTML = `
       ${previewHtml}
       <div class="item-name">${item.name}</div>
-      <div class="item-rarity r-${item.rarity}">${item.rarity}</div>
-      <button class="buy-btn ${btnClass}">${btnLabel}</button>
+      <div class="item-req ${reqClass}">${reqText}</div>
+      <button class="action-btn ${btnClass}">${btnLabel}</button>
     `;
 
-    card.querySelector("button").addEventListener("click", () => handleItemAction(activeTab, item.id));
+    if (unlocked && !equipped) {
+      card.querySelector("button").addEventListener("click", () => equipSkin(activeTab, item.id));
+    }
     grid.appendChild(card);
   });
 }
@@ -550,7 +652,18 @@ let player, bullets, zombies, particles, pickUps;
 let score, kills, wave, zombiesToSpawn, spawnTimer, gameOver, lastShot, reloading, reloadTimer;
 
 function resetGame() {
-  player = { x: canvas.width / 2, y: canvas.height / 2, r: 16, speed: 3.7, hp: 100, ammo: 12, angle: 0 };
+  const d = getDiff();
+  player = {
+    x: canvas.width / 2,
+    y: canvas.height / 2,
+    r: 16,
+    speed: d.playerSpeed,
+    hp: d.maxHp,
+    maxHp: d.maxHp,
+    ammo: d.magSize,
+    magSize: d.magSize,
+    angle: 0
+  };
   bullets = [];
   zombies = [];
   particles = [];
@@ -558,8 +671,8 @@ function resetGame() {
   score = 0;
   kills = 0;
   wave = 1;
-  zombiesToSpawn = 8;
-  spawnTimer = 0;
+  zombiesToSpawn = d.spawnCountBase;
+  spawnTimer = 30;
   gameOver = false;
   lastShot = 0;
   reloading = false;
@@ -569,15 +682,15 @@ function resetGame() {
 }
 
 function startReload() {
-  if (reloading || player.ammo === 12) return;
+  if (reloading || player.ammo === player.magSize) return;
   reloading = true;
-  reloadTimer = 60;
+  reloadTimer = getDiff().reloadFrames;
 }
 
 window.addEventListener("keydown", e => {
   keys[e.key.toLowerCase()] = true;
-  if (e.key.toLowerCase() === "r" && !shopOpen) startReload();
-  if (e.key === "Escape" && shopOpen) closeShop();
+  if (e.key.toLowerCase() === "r" && !modalOpen) startReload();
+  if (e.key === "Escape" && modalOpen) closeModal();
 });
 window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
 
@@ -586,10 +699,11 @@ canvas.addEventListener("mousemove", e => {
   mouse.x = (e.clientX - rect.left) * (canvas.width / rect.width);
   mouse.y = (e.clientY - rect.top) * (canvas.height / rect.height);
 });
-canvas.addEventListener("mousedown", e => { if (e.button === 0 && !shopOpen) mouse.down = true; });
+canvas.addEventListener("mousedown", e => { if (e.button === 0 && !modalOpen) mouse.down = true; });
 window.addEventListener("mouseup", e => { if (e.button === 0) mouse.down = false; });
 
 function spawnZombie() {
+  const d = getDiff();
   const edge = Math.floor(Math.random() * 4);
   let x, y;
   if (edge === 0) { x = Math.random() * canvas.width; y = -20; }
@@ -597,13 +711,17 @@ function spawnZombie() {
   else if (edge === 2) { x = Math.random() * canvas.width; y = canvas.height + 20; }
   else { x = -20; y = Math.random() * canvas.height; }
 
-  const isBrute = Math.random() < Math.min(0.28, wave * 0.04);
+  const isBrute = wave >= 2 && Math.random() < Math.min(d.bruteChanceMax, (wave - 1) * 0.03);
+  const baseSpeed = (isBrute ? 0.85 : 1.25) + Math.min(0.9, wave * 0.08);
+  const baseHp = isBrute ? (70 + wave * 12) : (24 + wave * 4);
+  const baseDmg = isBrute ? 14 : 7;
+
   zombies.push({
     x, y,
-    r: isBrute ? 23 : 15,
-    speed: (isBrute ? 1.05 : 1.55) + Math.min(1.4, wave * 0.12),
-    hp: isBrute ? 90 + wave * 15 : 30 + wave * 6,
-    dmg: isBrute ? 18 : 9,
+    r: isBrute ? 22 : 15,
+    speed: baseSpeed * d.zombieSpeedMult,
+    hp: baseHp * d.zombieHpMult,
+    dmg: baseDmg * d.zombieDmgMult,
     brute: isBrute,
     hitFlash: 0
   });
@@ -611,9 +729,10 @@ function spawnZombie() {
 
 function shoot() {
   const now = Date.now();
-  if (shopOpen || reloading || now - lastShot < 175) return;
+  if (modalOpen || reloading || now - lastShot < 165) return;
   if (player.ammo <= 0) { startReload(); return; }
 
+  const d = getDiff();
   const gunSkin = getGunSkin();
   lastShot = now;
   player.ammo--;
@@ -624,10 +743,10 @@ function shoot() {
   bullets.push({
     x: gunTipX,
     y: gunTipY,
-    vx: Math.cos(player.angle) * 12.5,
-    vy: Math.sin(player.angle) * 12.5,
-    dmg: 28,
-    life: 70,
+    vx: Math.cos(player.angle) * 13,
+    vy: Math.sin(player.angle) * 13,
+    dmg: d.bulletDmg,
+    life: 75,
     color: gunSkin.bullet
   });
 
@@ -661,7 +780,7 @@ function spawnParticles(x, y, color, count = 10) {
 
 function updateHud() {
   hpEl.textContent = Math.max(0, Math.ceil(player.hp));
-  ammoEl.textContent = `${player.ammo} / 12`;
+  ammoEl.textContent = `${player.ammo} / ${player.magSize}`;
   reloadEl.textContent = reloading ? "(Rechargement...)" : "";
   waveEl.textContent = wave;
   killsEl.textContent = kills;
@@ -669,7 +788,8 @@ function updateHud() {
 }
 
 function update() {
-  if (gameOver || shopOpen) return;
+  if (gameOver || modalOpen) return;
+  const d = getDiff();
 
   let dx = 0, dy = 0;
   if (keys["z"] || keys["w"] || keys["arrowup"]) dy -= 1;
@@ -691,7 +811,7 @@ function update() {
     reloadTimer--;
     if (reloadTimer <= 0) {
       reloading = false;
-      player.ammo = 12;
+      player.ammo = player.magSize;
       updateHud();
     }
   }
@@ -703,12 +823,15 @@ function update() {
     if (spawnTimer <= 0) {
       spawnZombie();
       zombiesToSpawn--;
-      spawnTimer = Math.max(18, 55 - wave * 3);
+      spawnTimer = Math.max(32, d.spawnDelayBase - wave * 2);
     }
   } else if (zombies.length === 0) {
+    const waveXpBonus = 100 * wave;
     wave++;
-    zombiesToSpawn = 8 + wave * 4;
-    player.hp = Math.min(100, player.hp + 20);
+    zombiesToSpawn = d.spawnCountBase + wave * d.spawnCountPerWave;
+    player.hp = Math.min(player.maxHp, player.hp + 30);
+    player.ammo = player.magSize;
+    gainXp(waveXpBonus);
     updateHud();
   }
 
@@ -731,7 +854,7 @@ function update() {
 
     for (let j = bullets.length - 1; j >= 0; j--) {
       const b = bullets[j];
-      if (Math.hypot(b.x - z.x, b.y - z.y) < z.r + 4) {
+      if (Math.hypot(b.x - z.x, b.y - z.y) < z.r + 5) {
         z.hp -= b.dmg;
         z.hitFlash = 4;
         bullets.splice(j, 1);
@@ -742,24 +865,25 @@ function update() {
 
     if (z.hp <= 0) {
       spawnParticles(z.x, z.y, z.brute ? "#a855f7" : "#22c55e", 14);
-      if (Math.random() < 0.16) {
-        pickUps.push({ x: z.x, y: z.y, type: Math.random() < 0.6 ? "heal" : "ammo" });
+      if (Math.random() < d.dropChance) {
+        pickUps.push({ x: z.x, y: z.y, type: Math.random() < 0.65 ? "heal" : "ammo" });
       }
       kills++;
       score += z.brute ? 50 : 20;
+      gainXp(z.brute ? 60 : 25);
       zombies.splice(i, 1);
       updateHud();
       continue;
     }
 
     if (Math.hypot(player.x - z.x, player.y - z.y) < player.r + z.r) {
-      player.hp -= z.dmg * 0.15;
+      player.hp -= z.dmg * 0.12;
       spawnParticles(player.x, player.y, "#f87171", 4);
       updateHud();
       if (player.hp <= 0) {
         gameOver = true;
         document.getElementById("endTitle").textContent = "💀 LES ZOMBIES T'ONT EU";
-        document.getElementById("endStats").textContent = `Vague atteinte : ${wave} • Zombies éliminés : ${kills} • Score : ${score}`;
+        document.getElementById("endStats").textContent = `Vague : ${wave} • Kills : ${kills} • Score : ${score} • XP Total : ${prog.xp}`;
         overlay.style.display = "block";
       }
     }
@@ -767,9 +891,9 @@ function update() {
 
   for (let i = pickUps.length - 1; i >= 0; i--) {
     const p = pickUps[i];
-    if (Math.hypot(player.x - p.x, player.y - p.y) < player.r + 14) {
-      if (p.type === "heal") player.hp = Math.min(100, player.hp + 25);
-      else player.ammo = 12;
+    if (Math.hypot(player.x - p.x, player.y - p.y) < player.r + 16) {
+      if (p.type === "heal") player.hp = Math.min(player.maxHp, player.hp + 30);
+      else player.ammo = player.magSize;
       updateHud();
       pickUps.splice(i, 1);
     }
@@ -801,10 +925,10 @@ function draw() {
   for (const p of pickUps) {
     ctx.fillStyle = p.type === "heal" ? "#22c55e" : "#fbbf24";
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, 10, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = "#000";
-    ctx.font = "bold 11px sans-serif";
+    ctx.font = "bold 12px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(p.type === "heal" ? "+" : "B", p.x, p.y);
@@ -824,12 +948,10 @@ function draw() {
     ctx.fill();
   }
 
-  // Joueur + Skin Personnage + Skin Pistolet
   ctx.save();
   ctx.translate(player.x, player.y);
   ctx.rotate(player.angle);
 
-  // Viseur laser si le pistolet en possède un
   if (gunSkin.laser) {
     ctx.strokeStyle = gunSkin.laser;
     ctx.lineWidth = 1.5;
@@ -839,7 +961,6 @@ function draw() {
     ctx.stroke();
   }
 
-  // Aura du skin personnage
   if (charSkin.ring) {
     ctx.strokeStyle = charSkin.ring;
     ctx.lineWidth = 2.5;
@@ -848,13 +969,11 @@ function draw() {
     ctx.stroke();
   }
 
-  // Pistolet (corps + bout du canon)
   ctx.fillStyle = gunSkin.gun;
   ctx.fillRect(8, -3.5, 14, 7);
   ctx.fillStyle = gunSkin.tip;
   ctx.fillRect(22, -3.5, 6, 7);
 
-  // Corps du personnage
   ctx.fillStyle = charSkin.body;
   ctx.beginPath();
   ctx.arc(0, 0, player.r, 0, Math.PI * 2);
@@ -864,21 +983,18 @@ function draw() {
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  // Visière orientée vers la visée
   ctx.fillStyle = charSkin.visor;
   ctx.fillRect(6, -6, 5, 12);
 
   ctx.restore();
 
-  // Balles
   for (const b of bullets) {
     ctx.fillStyle = b.color || gunSkin.bullet;
     ctx.beginPath();
-    ctx.arc(b.x, b.y, 4.3, 0, Math.PI * 2);
+    ctx.arc(b.x, b.y, 4.5, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Particules
   for (const pt of particles) {
     ctx.fillStyle = pt.color;
     ctx.globalAlpha = Math.max(0, pt.life / 25);
@@ -886,7 +1002,6 @@ function draw() {
   }
   ctx.globalAlpha = 1;
 
-  // Viseur
   ctx.strokeStyle = gunSkin.bullet;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
@@ -902,7 +1017,7 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-refreshStoreUI();
+refreshXpUI();
 resetGame();
 loop();
 </script>
